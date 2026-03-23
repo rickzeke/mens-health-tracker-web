@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>男性健康追踪 - Men's Health Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+:root{--bg:#0a0a0f;--card:#13131c;--border:#2a2a3d;--accent:#ff6b35;--accent2:#ff4500;--accent-gradient:linear-gradient(135deg,#ff6b35,#ff4500);--text:#e8e8f0;--text-muted:#7a7a9a;--success:#22c55e}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(ellipse at 20% 0%,rgba(255,107,53,0.08) 0%,transparent 60%),radial-gradient(ellipse at 80% 100%,rgba(255,69,0,0.06) 0%,transparent 60%);z-index:0;pointer-events:none}
+.container{max-width:1100px;margin:0 auto;padding:24px 16px 60px;position:relative;z-index:1}
+.header{text-align:center;padding:40px 0 28px}
+.header h1{font-size:2.2rem;font-weight:900;background:var(--accent-gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-0.5px;margin-bottom:6px}
+.header p{color:var(--text-muted);font-size:0.95rem}
+.date-display{font-size:0.82rem;color:var(--text-muted);margin-top:8px;font-weight:500;letter-spacing:0.5px}
+.dashboard{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.dashboard{grid-template-columns:1fr}.header h1{font-size:1.7rem}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;transition:border-color 0.3s;position:relative;overflow:hidden}
+.card::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:var(--accent-gradient);opacity:0.4}
+.card:hover{border-color:rgba(255,107,53,0.3)}
+.card-title{font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--accent);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.card-title::before{content:'';width:4px;height:4px;background:var(--accent);border-radius:50%;display:inline-block}
+.form-grid{display:grid;gap:14px}
+.form-row{display:flex;flex-direction:column;gap:6px}
+.form-row label{font-size:0.78rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px}
+input,select{background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:10px 14px;font-size:0.95rem;font-family:inherit;transition:border-color 0.2s,box-shadow 0.2s;outline:none;width:100%}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,107,53,0.15)}
+select option{background:var(--card)}
+.star-rating{display:flex;gap:6px}
+.star-btn{background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:8px;color:var(--text-muted);width:38px;height:38px;font-size:0.9rem;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center}
+.star-btn.active,.star-btn:hover{background:var(--accent-gradient);border-color:transparent;color:#fff;transform:scale(1.1)}
+.toggle-row{display:flex;align-items:center;justify-content:space-between}
+.toggle-label{font-size:0.85rem;font-weight:500;color:var(--text)}
+.toggle{width:48px;height:26px;background:var(--border);border-radius:13px;cursor:pointer;position:relative;transition:background 0.3s}
+.toggle.on{background:var(--accent)}
+.toggle::after{content:'';position:absolute;width:20px;height:20px;background:#fff;border-radius:50%;top:3px;left:3px;transition:transform 0.3s}
+.toggle.on::after{transform:translateX(22px)}
+.btn-primary{background:var(--accent-gradient);border:none;border-radius:12px;color:#fff;padding:12px;font-size:0.9rem;font-weight:700;font-family:inherit;cursor:pointer;width:100%;transition:transform 0.15s,box-shadow 0.15s;margin-top:4px}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(255,107,53,0.35)}
+.t-score-display{text-align:center;padding:20px 0}
+.t-score-number{font-size:5rem;font-weight:900;background:var(--accent-gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1}
+.t-score-label{font-size:0.8rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1.5px;margin-top:4px}
+.t-score-bar{margin-top:16px;height:8px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden}
+.t-score-fill{height:100%;background:var(--accent-gradient);border-radius:4px;transition:width 0.8s cubic-bezier(0.22,1,0.36,1)}
+.t-score-desc{margin-top:12px;font-size:0.85rem;color:var(--text-muted);line-height:1.5}
+.radar-wrapper{display:flex;justify-content:center;align-items:center;padding:10px 0}
+.ai-loading{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;gap:16px}
+.ai-dots{display:flex;gap:8px}
+.ai-dot{width:10px;height:10px;background:var(--accent);border-radius:50%;animation:bounce 1.4s infinite ease-in-out both}
+.ai-dot:nth-child(1){animation-delay:-0.32s}
+.ai-dot:nth-child(2){animation-delay:-0.16s}
+@keyframes bounce{0%,80%,100%{transform:scale(0.6);opacity:0.4}40%{transform:scale(1.2);opacity:1}}
+.ai-text{font-size:0.85rem;color:var(--text-muted);text-align:center}
+.ai-advice{background:rgba(255,107,53,0.08);border:1px solid rgba(255,107,53,0.2);border-radius:12px;padding:20px;animation:fadeIn 0.6s ease}
+.ai-advice-header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.ai-badge{background:var(--accent-gradient);color:#fff;font-size:0.7rem;font-weight:700;padding:3px 10px;border-radius:20px;letter-spacing:0.5px}
+.ai-advice-text{font-size:0.9rem;line-height:1.7;color:var(--text)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.task-list{display:flex;flex-direction:column;gap:10px}
+.task-item{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:10px;padding:12px 14px;cursor:pointer;transition:all 0.2s}
+.task-item:hover{border-color:rgba(255,107,53,0.3)}
+.task-item.done{background:rgba(34,197,94,0.08);border-color:rgba(34,197,94,0.3)}
+.task-check{width:22px;height:22px;border:2px solid var(--border);border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.2s;font-size:0.7rem;color:transparent}
+.task-item.done .task-check{background:var(--success);border-color:var(--success);color:#fff}
+.task-text{font-size:0.85rem;font-weight:500;flex:1}
+.task-item.done .task-text{text-decoration:line-through;color:var(--text-muted)}
+.task-tag{font-size:0.7rem;padding:2px 8px;border-radius:20px;background:rgba(255,107,53,0.15);color:var(--accent);font-weight:600}
+.tips-carousel{position:relative;min-height:140px}
+.tip-card{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:12px;padding:18px;animation:slideIn 0.4s ease}
+.tip-card-title{font-size:0.75rem;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.tip-card-text{font-size:0.88rem;line-height:1.6;color:var(--text)}
+.tip-card-source{font-size:0.75rem;color:var(--text-muted);margin-top:10px}
+.tip-nav{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.tip-dots{display:flex;gap:6px}
+.tip-dot{width:6px;height:6px;border-radius:50%;background:var(--border);cursor:pointer;transition:background 0.2s}
+.tip-dot.active{background:var(--accent)}
+.tip-arrow{background:none;border:1px solid var(--border);color:var(--text-muted);width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:0.8rem;display:flex;align-items:center;justify-content:center;transition:all 0.2s}
+.tip-arrow:hover{border-color:var(--accent);color:var(--accent)}
+.trend-tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.trend-tab{background:none;border:1px solid var(--border);color:var(--text-muted);padding:5px 14px;border-radius:20px;font-size:0.75rem;font-weight:600;font-family:inherit;cursor:pointer;transition:all 0.2s}
+.trend-tab.active{background:var(--accent-gradient);border-color:transparent;color:#fff}
+.chart-container{position:relative;height:200px}
+.compare-banner{grid-column:1/-1;display:flex;gap:12px;flex-wrap:wrap}
+.compare-item{flex:1;min-width:100px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center}
+.compare-label{font-size:0.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px}
+.compare-value{font-size:1.2rem;font-weight:700}
+.compare-change{font-size:0.75rem;margin-top:2px}
+.compare-change.up{color:var(--success)}
+.compare-change.down{color:#ef4444}
+.compare-change.neutral{color:var(--text-muted)}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--card);border:1px solid var(--accent);color:var(--text);padding:12px 24px;border-radius:12px;font-size:0.85rem;font-weight:600;z-index:9999;transition:transform 0.3s cubic-bezier(0.22,1,0.36,1);pointer-events:none}
+.toast.show{transform:translateX(-50%) translateY(0)}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.hm-row{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:2px}
+.hm-cell{width:12px;height:12px;border-radius:2px;background:var(--border);transition:all 0.2s}
+.hm-cell.filled{background:var(--accent)}
+.hm-cell.today{border:2px solid #fff}
+.hm-legend{display:flex;align-items:center;gap:4px;font-size:0.7rem;color:var(--text-muted);margin-top:8px;justify-content:flex-end}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>男性健康追踪</h1>
+    <p>专注睾酮优化 · 精力管理 · 长寿追踪</p>
+    <div class="date-display" id="dateDisplay"></div>
+  </div>
+  <div class="compare-banner" id="compareBanner"></div>
+  <div class="dashboard">
+    <div class="card">
+      <div class="card-title">每日签到</div>
+      <div class="form-grid">
+        <div class="form-row"><label>睡眠时长（小时）</label><input type="number" id="sleepHours" min="0" max="15" step="0.5" placeholder="0-15"></div>
+        <div class="form-row"><label>睡眠质量</label><div class="star-rating" id="sleepQuality"><button class="star-btn" data-val="1">1</button><button class="star-btn" data-val="2">2</button><button class="star-btn" data-val="3">3</button><button class="star-btn" data-val="4">4</button><button class="star-btn" data-val="5">5</button></div></div>
+        <div class="form-row"><label>今日心情</label><div class="star-rating" id="mood"><button class="star-btn" data-val="1">😞</button><button class="star-btn" data-val="2">😕</button><button class="star-btn" data-val="3">😐</button><button class="star-btn" data-val="4">😊</button><button class="star-btn" data-val="5">😄</button></div></div>
+        <div class="form-row toggle-row"><span class="toggle-label">今日锻炼</span><div class="toggle" id="exerciseToggle"></div></div>
+        <div class="form-row"><label>饮食质量</label><div class="star-rating" id="dietQuality"><button class="star-btn" data-val="1">1</button><button class="star-btn" data-val="2">2</button><button class="star-btn" data-val="3">3</button><button class="star-btn" data-val="4">4</button><button class="star-btn" data-val="5">5</button></div></div>
+        <button class="btn-primary" id="submitBtn">提交签到</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">睾酮指数估算</div>
+      <div class="t-score-display">
+        <div class="t-score-number" id="tScore">—</div>
+        <div class="t-score-label">T-Score</div>
+        <div class="t-score-bar"><div class="t-score-fill" id="tScoreFill" style="width:0%"></div></div>
+        <div class="t-score-desc" id="tScoreDesc">提交今日数据后获取估算</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">今日状态雷达图</div>
+      <div class="radar-wrapper"><canvas id="radarChart" width="280" height="280"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">今日健康任务</div>
+      <div class="task-list" id="taskList">
+        <div class="task-item" data-task="sleep8"><div class="task-check">✓</div><div class="task-text">保证8小时睡眠</div><div class="task-tag">睡眠</div></div>
+        <div class="task-item" data-task="strength"><div class="task-check">✓</div><div class="task-text">完成力量训练30分钟</div><div class="task-tag">运动</div></div>
+        <div class="task-item" data-task="vitd"><div class="task-check">✓</div><div class="task-text">摄入维生素D / 晒太阳20分钟</div><div class="task-tag">营养</div></div>
+      </div>
+    </div>
+    <div class="card" style="grid-column:1/-1">
+      <div class="card-title">7日趋势追踪</div>
+      <div class="trend-tabs">
+        <button class="trend-tab active" data-metric="energy">精力</button>
+        <button class="trend-tab" data-metric="mood">情绪</button>
+        <button class="trend-tab" data-metric="exercise">运动</button>
+        <button class="trend-tab" data-metric="recovery">恢复</button>
+        <button class="trend-tab" data-metric="nutrition">营养</button>
+      </div>
+      <div class="chart-container"><canvas id="trendChart"></canvas></div>
+    </div>
+    <div class="card" style="grid-column:1/-1">
+      <div class="card-title">AI 健康分析</div>
+      <div id="aiContent"><div class="ai-loading"><div class="ai-dots"><div class="ai-dot"></div><div class="ai-dot"></div><div class="ai-dot"></div></div><div class="ai-text">提交今日数据后获得个性化分析...</div></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">健康小贴士</div>
+      <div class="tips-carousel" id="tipsCarousel"></div>
+      <div class="tip-nav">
+        <div class="tip-dots" id="tipDots"></div>
+        <div style="display:flex;gap:6px"><button class="tip-arrow" id="tipPrev">◀</button><button class="tip-arrow" id="tipNext">▶</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">月度打卡概览</div>
+      <div id="heatmapContainer"></div>
+      <div class="hm-legend"><span>无数据</span><div style="width:10px;height:10px;border-radius:2px;background:var(--border)"></div><div style="width:10px;height:10px;border-radius:2px;background:var(--accent)"></div><span>已签到</span></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const SK='mh_tracker_v1';
+let st={today:null,history:[],tasks:{sleep8:false,strength:false,vitd:false},curTip:0,metric:'energy'};
+const TIPS=[{t:'睡眠与睾酮',txt:'每晚睡眠不足6小时可使睾酮水平降低10-15%。保证7-9小时高质量睡眠是最有效的天然睾酮促进剂。',s:'《内分泌学杂志》'},{t:'锌元素',txt:'锌是睾酮合成的关键矿物质。每日摄入11mg锌可维持正常睾酮水平。生蚝、牛肉、南瓜子是最佳来源。',s:'NIH 研究'},{t:'力量训练',txt:'深蹲、硬拉等复合动作能在数小时内提升睾酮水平。训练重量应该是你最大重量的70-85%。',s:'ACSM'},{t:'维生素D',txt:'维生素D缺乏与低睾酮密切相关。每天1000-2000 IU维生素D3可显著改善男性的睾酮状态。',s:'Hormone Research'},{t:'压力与皮质醇',txt:'慢性压力产生的皮质醇会直接抑制睾酮分泌。冥想和深呼吸能在15分钟内降低皮质醇水平。',s:'Psychosomatic Medicine'},{t:'体脂率',txt:'腹部脂肪含有芳香化酶，将睾酮转化为雌激素。男性体脂率应控制在10-20%之间。',s:'Obesity Journal'},{t:'ω-3 脂肪酸',txt:'深海鱼油中的EPA和DHA能改善细胞膜流动性，促进睾酮受体敏感性。每周吃2-3次深海鱼。',s:'Journal of Lipid Research'},{t:'十字花科蔬菜',txt:'西兰花、卷心菜含有DIM，能抑制雌激素并支持睾酮代谢。每天摄入一份十字花科蔬菜有益无害。',s:'Cancer Epidemiology'},{t:'戒酒建议',txt:'酒精会直接抑制睾酮分泌，并增加雌激素。连续3天大量饮酒后，睾酮水平可降低近20%。',s:'Alcoholism: Clinical & Experimental Research'},{t:'冷热交替浴',txt:'冷水澡可提升睾酮约100%，而桑拿会降低。运动后冷热交替浴能优化激素环境。',s:'Medical Hypotheses'}];
+const TDESC=[[1,'⚠️ 严重偏低','建议优先改善睡眠和营养摄入，必要时咨询医生。'],[3,'🔽 偏低','增加力量训练，保证锌和维生素D摄入，提升睡眠质量。'],[5,'➡️ 中等','保持当前良好习惯，适度增加运动强度和蛋白质摄入。'],[7,'🔼 良好','状态不错！注意保持训练频率和睡眠规律。'],[9,'⬆️ 优秀','睾酮水平处于优势区间！坚持你的健康管理方式。']];
+function $id(id){return document.getElementById(id)}
+function getTS(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fmtCN(ds){var a=ds.split('-');return parseInt(a[1])+'月'+parseInt(a[2])+'日'}
+function load(){try{var raw=localStorage.getItem(SK);if(raw){var p=JSON.parse(raw);st.history=p.history||[];st.tasks=p.tasks||{sleep8:false,strength:false,vitd:false}}}catch(e){}var ts=getTS();var ex=st.history.find(function(h){return h.date===ts});st.today=ex?Object.assign({},ex):null}
+function save(){try{if(st.today){var idx=st.history.findIndex(function(h){return h.date===st.today.date});if(idx>=0)st.history[idx]=Object.assign({},st.today);else st.history.push(Object.assign({},st.today))}if(st.history.length>90)st.history=st.history.slice(-90);localStorage.setItem(SK,JSON.stringify({history:st.history,tasks:st.tasks}))}catch(e){}}
+function toast(msg){var t=$id('toast');t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},2500)}
+function setupSR(cid){var c=$id(cid);var btns=c.querySelectorAll('.star-btn');var sel=0;btns.forEach(function(b){b.addEventListener('click',function(){sel=parseInt(b.dataset.val);btns.forEach(function(x){x.classList.toggle('active',parseInt(x.dataset.val)<=sel)})})});return{get:function(){return sel},set:function(v){sel=v;btns.forEach(function(x){x.classList.toggle('active',parseInt(x.dataset.val)<=v)})}}}
+var sqR=setupSR('sleepQuality'),moodR=setupSR('mood'),dqR=setupSR('dietQuality');
+var exOn=false;$id('exerciseToggle').addEventListener('click',function(){exOn=!exOn;this.classList.toggle('on',exOn)});
+$id('taskList').querySelectorAll('.task-item').forEach(function(it){var k=it.dataset.task;if(st.tasks[k])it.classList.add('done');it.addEventListener('click',function(){st.tasks[k]=!st.tasks[k];it.classList.toggle('done',st.tasks[k]);save()})});
+function calcT(d){if(!d)return null;var s=5;if(d.sleepHours>=8)s+=2;else if(d.sleepHours>=6)s+=1;else if(d.sleepHours<5)s-=1;s+=(d.sleepQuality-1)*0.375;if(d.exercise)s+=1.5;s+=(d.dietQuality-1)*0.25;s+=(d.mood-3)*0.5;return Math.max(1,Math.min(10,Math.round(s*10)/10))}
+function updT(sc){var te=$id('tScore'),tf=$id('tScoreFill'),td=$id('tScoreDesc');if(sc===null){te.textContent='—';tf.style.width='0%';td.textContent='提交今日数据后获取估算';return}te.textContent=sc.toFixed(1);tf.style.width=sc*10+'%';var d=TDESC.reduce(function(b,e){return sc>=e[0]?e:b},TDESC[0]);td.textContent=d[2]}
+function getRV(d){if(!d)return[5,5,5,5,5];return[Math.min(10,d.sleepHours*1.2),d.mood*2,d.exercise?10:3,d.sleepQuality*2,d.dietQuality*2]}
+var rChart=null;function initRadar(){var ctx=$id('radarChart').getContext('2d');rChart=new Chart(ctx,{type:'radar',data:{labels:['精力','情绪','运动','恢复','营养'],datasets:[{data:getRV(st.today),backgroundColor:'rgba(255,107,53,0.15)',borderColor:'#ff6b35',borderWidth:2,pointBackgroundColor:'#ff6b35',pointRadius:4}]},options:{responsive:true,maintainAspectRatio:true,scales:{r:{min:0,max:10,ticks:{display:false,stepSize:2},grid:{color:'rgba(255,255,255,0.08)'},angleLines:{color:'rgba(255,255,255,0.08)'},pointLabels:{color:'#7a7a9a',font:{size:11,weight:'600'}}}},plugins:{legend:{display:false}},animation:{duration:800}}})}
+function updRadar(d){if(!rChart)return;rChart.data.datasets[0].data=getRV(d);rChart.update()}
+var MC={energy:'#ff6b35',mood:'#a855f7',exercise:'#22c55e',recovery:'#3b82f6',nutrition:'#f59e0b'};
+function getMD(m){var l7=st.history.slice(-7);var lbs=l7.map(function(h){return fmtCN(h.date)});var dat=l7.map(function(h){switch(m){case'energy':return Math.min(10,h.sleepHours*1.2);case'mood':return h.mood*2;case'exercise':return h.exercise?10:2;case'recovery':return h.sleepQuality*2;case'nutrition':return h.dietQuality*2;default:return 5}});return{lbs:lbs,dat:dat}}
+var tChart=null;function initTrend(){var ctx=$id('trendChart').getContext('2d');var m=st.metric;var md=getMD(m);tChart=new Chart(ctx,{type:'line',data:{labels:md.lbs.length?md.lbs:['暂无数据'],datasets:[{data:md.dat.length?md.dat:[0],borderColor:MC[m],backgroundColor:MC[m]+'22',borderWidth:2.5,fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:MC[m]}]},options:{responsive:true,maintainAspectRatio:false,scales:{x:{grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#7a7a9a',font:{size:10}}},y:{min:0,max:10,grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#7a7a9a',font:{size:10},stepSize:2}}},plugins:{legend:{display:false}},animation:{duration:600}}})}
+function updTrend(m){if(!tChart)return;var md=getMD(m);tChart.data.labels=md.lbs.length?md.lbs:['暂无数据'];tChart.data.datasets[0].data=md.dat.length?md.dat:[0];tChart.data.datasets[0].borderColor=MC[m];tChart.data.datasets[0].pointBackgroundColor=MC[m];tChart.data.datasets[0].backgroundColor=MC[m]+'22';tChart.update()}
+document.querySelectorAll('.trend-tab').forEach(function(btn){btn.addEventListener('click',function(){document.querySelectorAll('.trend-tab').forEach(function(b){b.classList.remove('active')});btn.classList.add('active');st.metric=btn.dataset.metric;updTrend(st.metric)})});
+var AIFNS=[function(d){return d.sleepHours<6?'睡眠不足是睾酮的最大敌人。今晚尽量提前上床，争取7-8小时深度睡眠。':'睡眠质量不错，继续保持。'},function(d){return d.exercise?'力量训练安排得很好！深蹲、硬拉等复合动作为佳。':'建议每天安排30分钟运动，哪怕快走也有帮助。'},function(d){return d.dietQuality>=4?'饮食质量优秀，保证足够蛋白质摄入。':'饮食质量有提升空间。增加蛋白质，减少精制碳水。'},function(d){return d.mood>=4?'好心情有助于维持健康的激素平衡。':'压力会影响睾酮。尝试每天10分钟冥想或深呼吸。'}];
+function genAI(d){return AIFNS.map(function(f){return f(d)}).join(' ')}
+function showAI(d){var el=$id('aiContent');el.innerHTML='<div class="ai-loading"><div class="ai-dots"><div class="ai-dot"></div><div class="ai-dot"></div><div class="ai-dot"></div></div><div class="ai-text">正在分析您的健康数据...</div></div>';setTimeout(function(){var adv=genAI(d);el.innerHTML='<div class="ai-advice"><div class="ai-advice-header"><span class="ai-badge">AI 分析</span></div><div class="ai-advice-text">'+adv.replace(/\./g,'.<br><br>')+'</div></div>'},1600)}
+$id('submitBtn').addEventListener('click',function(){var sh=parseFloat($id('sleepHours').value);if(isNaN(sh)){toast('请输入睡眠时长');return}var sq=sqR.get(),mo=moodR.get(),dq=dqR.get();if(!sq||!mo||!dq){toast('请完成所有评分');return}st.today={date:getTS(),sleepHours:sh,sleepQuality:sq,mood:mo,exercise:exOn,dietQuality:dq};save();var sc=calcT(st.today);updT(sc);updRadar(st.today);updTrend(st.metric);showAI(st.today);toast('✅ 签到成功！');renderComp()});
+function renderComp(){var el=$id('compareBanner');if(st.history.length<2){el.innerHTML='';return}var y=st.history[st.history.length-2];var t=st.today;if(!t||!y){el.innerHTML='';return}var items=[{l:'睡眠',t:t.sleepHours,y:y.sleepHours},{l:'心情',t:t.mood,y:y.mood},{l:'饮食',t:t.dietQuality,y:y.dietQuality},{l:'锻炼',t:t.exercise?5:1,y:y.exercise?5:1}];el.innerHTML=items.map(function(i){var diff=i.t-i.y;var cls=diff>0?'up':diff<0?'down':'neutral';var sign=diff>0?'↑':diff<0?'↓':'→';return'<div class="compare-item"><div class="compare-label">'+i.l+' vs 昨日</div><div class="compare-value">'+i.t+'</div><div class="compare-change '+cls+'">'+sign+' '+Math.abs(diff.toFixed(1))+'</div></div>'}).join('')}
+function renderHeatmap(){var el=$id('heatmapContainer');var today=new Date();var dates=[];for(var i=29;i>=0;i--){var d=new Date(today);d.setDate(d.getDate()-i);dates.push(d)}var ts=getTS();var html='';dates.forEach(function(d){var ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');var filled=st.history.some(function(h){return h.date===ds});var isToday=ds===ts;var w=d.getDate();if(w===1&&html.length>0){html+='<div style="width:100%;height:4px"></div>'}html+='<div class="hm-cell'+(filled?' filled':'')+(isToday?' today':'')+'" title="'+ds+'"></div>'});el.innerHTML=html}
+function renderTips(){var el=$id('tipsCarousel');var dotsEl=$id('tipDots');function show(idx){var tip=TIPS[idx];el.innerHTML='<div class="tip-card"><div class="tip-card-title">'+tip.t+'</div><div class="tip-card-text">'+tip.txt+'</div><div class="tip-card-source">'+tip.s+'</div></div>';dotsEl.querySelectorAll('.tip-dot').forEach(function(d,i){d.classList.toggle('active',i===idx)})}dotsEl.innerHTML=TIPS.map(function(_,i){return'<div class="tip-dot'+(i===0?' active':'')+'"></div>'}).join('');show(0);$id('tipPrev').addEventListener('click',function(){st.curTip=(st.curTip-1+TIPS.length)%TIPS.length;show(st.curTip)});$id('tipNext').addEventListener('click',function(){st.curTip=(st.curTip+1)%TIPS.length;show(st.curTip)});dotsEl.querySelectorAll('.tip-dot').forEach(function(dot,i){dot.addEventListener('click',function(){st.curTip=i;show(i)})})}
+function initUI(){var d=new Date();var days=['周日','周一','周二','周三','周四','周五','周六'];$id('dateDisplay').textContent=d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+days[d.getDay()];load();if(st.today){$id('sleepHours').value=st.today.sleepHours;sqR.set(st.today.sleepQuality);moodR.set(st.today.mood);dqR.set(st.today.dietQuality);if(st.today.exercise){exOn=true;$id('exerciseToggle').classList.add('on')}updT(calcT(st.today));showAI(st.today)}renderComp();renderHeatmap();renderTips();initRadar();initTrend()}
+document.addEventListener('DOMContentLoaded',initUI);
+</script>
+</body>
+</html>
